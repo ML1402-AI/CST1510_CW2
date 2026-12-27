@@ -4,7 +4,7 @@ users.py - Week 10: everything about users, now stored in the database.
 generate_hash and is_valid_hash are the Week 9 functions, unchanged.
 register_user and login_user keep the same shape: they return (True or False, message).
 """
-
+from pathlib import Path
 import sqlite3
 
 import bcrypt
@@ -88,8 +88,8 @@ def login_user(conn, username, password):
         return True, "Welcome back!"
     return False, "Wrong username or password."      # same message for both problems
 
-
-def migrate_users_file(conn, path):
+path = Path(__file__).parent / "users.txt"
+def migrate_users_file(conn,path):
     """Copy the users from the Week 9 users.txt into the database. Returns how many were added."""
     if not path.exists():
         return 0

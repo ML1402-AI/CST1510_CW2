@@ -1,12 +1,13 @@
 
-
+# imports the necessary modules
 from pathlib import Path
 
 import bcrypt
 
+# creates a path to the users.txt file in the DATA directory
 USERS_FILE = Path(__file__).parent / "DATA" / "users.txt"
 
-
+# creates a function that hashes a password using bcrypt 
 def generate_hash(password):
     """Turn a password into a bcrypt hash (returned as text)."""
     byte_password = password.encode("utf-8")
@@ -14,12 +15,12 @@ def generate_hash(password):
     hashed = bcrypt.hashpw(byte_password, salt)
     return hashed.decode("utf-8")
 
-
+# creates a function that checks if a password matches a hashed password
 def is_valid_hash(password, hashed):
     """True if the password matches the stored hash."""
     return bcrypt.checkpw(password.encode("utf-8"), hashed.encode("utf-8"))
 
-
+# creates a function that checks if a username already exists in the users.txt file
 def user_exists(username, path=USERS_FILE):
     """True if this username is already in the file."""
     if not path.exists():
@@ -31,7 +32,7 @@ def user_exists(username, path=USERS_FILE):
                 return True
     return False
 
-
+# adds a new user to the users.txt file if the username is valid and not already taken  
 def register_user(username, password, path=USERS_FILE):
     """Add a new user. Returns (True or False, a message)."""
     username = username.strip()
@@ -47,7 +48,7 @@ def register_user(username, password, path=USERS_FILE):
         file.write(f"{username},{generate_hash(password)}\n")
     return True, "Registered. You can log in now."
 
-
+# lets the user log in by checking if the username and password match an entry in the user.txt file
 def login_user(username, password, path=USERS_FILE):
     """Check a username and password. Returns (True or False, a message)."""
     if path.exists():

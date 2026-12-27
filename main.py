@@ -1,4 +1,3 @@
-
 """
 main.py - Week 11: the home page. Register and log in here.
 

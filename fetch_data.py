@@ -1,77 +1,110 @@
-"""
-fetch_data.py - Week 8: get data from an API and save it as DATA/raw.csv.
 
-Run it:  python fetch_data.py
 """
+fetch_data.py - Week 8: get weather data from an API
+and save it as DATA/raw.csv.
 
+Run it: python fetch_data.py
+"""
+# imports the necessary modules
 from pathlib import Path
 
 import pandas as pd
 import requests
 
-# ---- Settings: the only part you change for your own data ------------------
+# ---- Settings ---------------------------------------------------------------
+# URL and parameters for the API request 
+URL = "https://api.open-meteo.com/v1/forecast"
 
-URL = "https://earthquake.usgs.gov/fdsnws/event/1/query"
-PARAMS = {"format": "geojson", "minmagnitude": 2.5, "limit": 500, "orderby": "time"}
-RECORDS_KEY = "features"          # the key that holds the list of records (None if the reply is already a list)
-
-RENAME = {                        # ugly column name -> short column name
-    "properties_mag": "mag",
-    "properties_place": "place",
-    "properties_time": "time",
-    "properties_magType": "mag_type",
-    "properties_sig": "significance",
-    "properties_tsunami": "tsunami",
+PARAMS = {
+    "latitude": 25.2048,
+    "longitude": 55.2708,
+    "hourly": [
+        "temperature_2m",
+        "relative_humidity_2m",
+        "precipitation",
+        "wind_speed_10m",
+        "weather_code"
+    ],
+    "forecast_days": 7,
+    "timezone": "Asia/Dubai"
 }
-KEEP = ["time", "place", "mag", "mag_type", "depth_km", "significance", "tsunami"]   # the columns you want
-MUST_HAVE = ["mag"]               # drop any row that is empty in these columns
+
+RECORDS_KEY = "hourly"
+
+RENAME = {
+    "time": "date",
+    "temperature_2m": "temperature",
+    "relative_humidity_2m": "humidity",
+    "wind_speed_10m": "wind_speed"
+}
+
+KEEP = [
+    "date",
+    "temperature",
+    "humidity",
+    "precipitation",
+    "wind_speed",
+    "weather_code"
+]
+
+MUST_HAVE = ["temperature"]
 
 RAW_FILE = Path(__file__).parent / "DATA" / "raw.csv"
 
-# ---- The functions ------------------------------------------------------------
+
+# ---- The functions ----------------------------------------------------------
 
 
 def get_data(url, params):
-    """Ask the API for data. Returns the JSON reply, or None if something went wrong."""
+    """Ask the API for weather data."""
     try:
         response = requests.get(url, params=params, timeout=15)
-        response.raise_for_status()          # turns 404, 500 ... into an error
+        response.raise_for_status()
         return response.json()
+
     except requests.RequestException as error:
         print("Could not get the data:", error)
         return None
 
 
 def make_table(data, records_key):
-    """Turn the JSON reply into a pandas table."""
-    records = data[records_key] if records_key else data
-    return pd.json_normalize(records, sep="_")      # nested {"a": {"b": 1}} becomes column a_b
+    """Turn the API response into a pandas table."""
+    records = data[records_key]
+
+    return pd.DataFrame(records)
 
 
 def tidy_data(df):
     """Rename, keep and clean the columns."""
     df = df.rename(columns=RENAME)
 
-    # Earthquakes only: the coordinates arrive as a list [longitude, latitude, depth]
-    df["depth_km"] = df["geometry_coordinates"].apply(lambda coords: coords[2])
-    df["time"] = pd.to_datetime(df["time"], unit="ms").dt.strftime("%Y-%m-%d %H:%M:%S")
-
     df = df[KEEP]
+
     df = df.dropna(subset=MUST_HAVE)
+
     return df
 
 
 def save_data(df, path):
-    """Save the table as a CSV file."""
+    """Save the weather data as a CSV file."""
     path.parent.mkdir(exist_ok=True)
+
     df.to_csv(path, index=False)
+
     print(f"Saved {len(df)} rows to {path}")
 
 
+# ---- Main program -----------------------------------------------------------
+
 if __name__ == "__main__":
+
     data = get_data(URL, PARAMS)
+
     if data is not None:
         table = make_table(data, RECORDS_KEY)
+
         table = tidy_data(table)
+
         print(table.head())
+
         save_data(table, RAW_FILE)

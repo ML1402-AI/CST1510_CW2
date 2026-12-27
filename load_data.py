@@ -18,7 +18,7 @@ if __name__ == "__main__":
     conn = connect_database()
     create_user_table(conn)
 
-    csv_file = DATA_FOLDER / "raw.csv"
+    csv_file = DATA_FOLDER / "tornados.csv"
     if csv_file.exists():
         load_csv(conn, csv_file)
         print(f"Loaded {count_records(conn)} rows into the records table.")
